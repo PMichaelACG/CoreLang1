@@ -1,0 +1,39 @@
+# QuectoC - Fast Compilation and Execution
+# Environment: Ubuntu 24.04 in Codespaces or WSL2.
+# Start at the CoreLang repository root after copying the extension files.
+
+# Install the toolsets
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends build-essential flex bison llvm-18
+
+# Enter the compiler source folder
+cd ExtOpt
+
+# Create the output folder
+mkdir -p build
+
+# Generate the parser
+bison -d -o build/parser.tab.c parser.y
+
+# Generate the scanner
+flex -o build/lex.yy.c scanner.l
+
+# Build the QuectoC compiler
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Ibuild -I. \
+    ast.c ast_dot.c semantic.c semantic_dot.c codegen.c main.c \
+    build/parser.tab.c build/lex.yy.c \
+    -o build/quectoc
+
+# Compile the sample QuectoC program to LLVM IR
+./build/quectoc --emit-llvm examples/functions/sum_squares.qc > build/sample.ll
+
+# Compile the LLVM IR to a native object file
+llc-18 -filetype=obj -relocation-model=pic build/sample.ll -o build/sample.o
+
+# Link the native executable
+gcc build/sample.o -o build/sample
+
+# Execute the program
+./build/sample
+
+# Expected output: 25
